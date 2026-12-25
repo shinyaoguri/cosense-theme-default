@@ -259,6 +259,16 @@ git commit -m "configure my site"
 git push
 ```
 
+### 異常の通知
+
+定時ビルドは、公開の前に `cosense-site doctor` でサイトを検査します。公開 0 件やナビの参照切れのような壊れた状態なら公開を止め、サイトは前回の内容のまま残ります。
+
+問題（公開は止めない警告も含む）が見つかると、**あなたのリポジトリに `site-health` ラベルの Issue** が立ち、GitHub からメールが届きます（追加の設定は要りません）。Issue には何が起きたかと直し方が書かれています。直したあとは、次の定時ビルド（または手動の Run workflow）で自動的に閉じます。
+
+- 通知を受け取るには、Issues が有効になっている必要があります（Settings → General → Features → Issues。既定で有効）。
+- 通知が要らない場合は `.github/workflows/build.yml` の `notify` job を削除してください。
+- **以前にこのテンプレートから作ったリポジトリ**には自動では入りません。[既存のリポジトリで有効にする手順](https://github.com/shinyaoguri/cosense-site-kit/blob/main/docs/guide/deploy.md#既存のリポジトリで有効にする)に沿って `build.yml` を直してください。
+
 ### 依存の自動更新
 
 cosense-site-kit（テーマ・CLI）や Astro の新しいバージョンは、Dependabot が毎日確認して PR を立てます。PR では CI（取得 → `doctor` → ビルド）が走り、**通ったものは自動でマージ**され、次回の定時ビルドでサイトに反映されます。CI が失敗した PR はマージされずに残るので、内容を確認してください。
@@ -273,7 +283,7 @@ cosense-site-kit（テーマ・CLI）や Astro の新しいバージョンは、
 |---|---|
 | `cosense.config.ts` | データソース（Cosense プロジェクトは環境変数 `COSENSE_PROJECT` から）、公開ルール（`#publish` 等のタグ）、slug 戦略、公開先。 |
 | `astro.config.ts` | テーマのオプション（`themeDefault({ nav, copyright, preset, search, ... })`）や他の Astro インテグレーションの追加。 |
-| `.github/workflows/build.yml` | 取得 → ビルド → GitHub Pages デプロイの自動化。cron は `cosense.config.ts` の `deploy.schedule` 由来。`COSENSE_PROJECT` 変数をここで渡しています。 |
+| `.github/workflows/build.yml` | 取得 → 検査（`doctor`）→ ビルド → GitHub Pages デプロイ → 異常の通知の自動化。cron は `cosense.config.ts` の `deploy.schedule` 由来。`COSENSE_PROJECT` 変数をここで渡しています。 |
 | `.github/workflows/ci.yml` / `.github/dependabot.yml` | PR ごとの検証と、依存更新 PR（Dependabot）の自動マージ。 |
 | Cosense の `.site` ページ | ナビ / ホーム / 記事一覧などのサイト構造（ブラウザだけで変更可）。 |
 
@@ -289,7 +299,7 @@ cosense-site-kit（テーマ・CLI）や Astro の新しいバージョンは、
 - **CSS が当たらない / リンクが壊れる** — これも公開 URL のズレが原因のことが多いです（`npm run dev` / `npm run build` をローカルで動かしたときは `/` 直下を前提にしています）。
 - **検索が出ない（ローカル）** — 仕様です。`npm run build` → `npm run preview` で確認してください。
 - **ナビ / posts が出ない** — `.site` の `code:site.yaml` のキー名やインデントを確認。打ち間違い（`nav` → `navigation`）やインデントずれはビルド時に警告が出るので、`npm run doctor` でログを確認してください。
-- **Actions が失敗（赤）** — Actions のログを開き `cosense-site fetch` の行を確認。`404` ならプロジェクト名か Cosense の公開設定の問題です。
+- **Actions が失敗（赤）** — `site-health` ラベルの Issue か、実行ページの Summary に原因と直し方が出ます。それで分からなければ Actions のログを開き `cosense-site fetch` の行を確認。`404` ならプロジェクト名か Cosense の公開設定の問題です。
 
 ---
 
